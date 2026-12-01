@@ -104,3 +104,4 @@ airflow/config/
 **/__pycache__/
 *.broken.bak
 pycache_backup*/
+db-monitoring/.env
