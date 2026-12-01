@@ -1,0 +1,77 @@
+name: portpulse-db-monitoring
+
+services:
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter
+    container_name: portpulse-postgres-exporter
+    restart: unless-stopped
+
+    environment:
+      DATA_SOURCE_URI: "portpulse-postgres:5432/portpulse?sslmode=disable"
+      DATA_SOURCE_USER: ${MONITOR_DB_USER}
+      DATA_SOURCE_PASS: ${MONITOR_DB_PASSWORD}
+
+    ports:
+      - "127.0.0.1:9187:9187"
+
+    networks:
+      - portpulse-network
+
+  prometheus:
+    image: prom/prometheus
+    container_name: portpulse-prometheus
+    restart: unless-stopped
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+
+    ports:
+      - "127.0.0.1:9090:9090"
+
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+    networks:
+      - portpulse-network
+  
+  grafana:
+    image: grafana/grafana:13.3.2
+    container_name: portpulse-grafana
+    restart: unless-stopped
+
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${SMTP_HOST}
+      GF_SMTP_USER: ${SMTP_USER}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD}
+      GF_SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS}
+      GF_SMTP_FROM_NAME: "PORT PULSE Monitoring"
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
+    networks:
+      - portpulse-network
+
+    depends_on:
+      - prometheus
+
+networks:
+  portpulse-network:
+    external: true
+    name: port_pulse_default
+
+volumes:
+  prometheus-data:
+  grafana-data:
