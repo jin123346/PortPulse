@@ -1,13 +1,42 @@
 name: port_pulse
 services:
+  backend:
+    image: portpulse-backend:1.0.0
+    container_name: portpulse-backend
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portpulse
+      DB_USER: ${DB_USER:?DB_USER is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?GEMINI_API_KEY is required}
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    restart: unless-stopped
+  
+  frontend:
+    image: portpulse-frontend:1.0.0
+    container_name: portpulse-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
   postgres:
     image: postgres:16
     container_name: portpulse-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: portpulse
-      POSTGRES_USER: port5432
-      POSTGRES_PASSWORD: portpulse1992
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
       - "5433:5432"
 

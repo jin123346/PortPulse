@@ -1,0 +1,33 @@
+# Git & IDE
+.git
+.github
+.vscode
+.idea
+
+# Gradle build output
+.gradle
+**/.gradle
+**/build
+
+# Environment & Secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Python
+.venv
+**/.venv
+**/__pycache__
+
+# Unrelated services
+airflow/
+pipeline/
+db-monitoring/
+frontend/
+
+# Backup & Logs
+backup/
+**/*.dump
+**/*.log
+**/logs/
