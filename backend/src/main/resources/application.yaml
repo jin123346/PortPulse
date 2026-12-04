@@ -2,10 +2,14 @@ spring:
   application:
     name: port_pulse
 
+  docker:
+    compose:
+      enabled: false
+
   datasource:
-    url: jdbc:postgresql://localhost:5432/portpulse
-    username: port5432
-    password: portpulse1992
+    url: jdbc:postgresql://localhost:5433/portpulse
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -15,8 +19,9 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  
 logging:
-  lever:
+  level:
     root: INFO
     com.portpulse: DEBUG
   file:
@@ -24,6 +29,9 @@ logging:
 
 server:
   port: 8080
+
+gemini:
+  api-key: ${GEMINI_API_KEY}
 
 portpulse:
   pipeline:

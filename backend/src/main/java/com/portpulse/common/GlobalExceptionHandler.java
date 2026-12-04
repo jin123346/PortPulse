@@ -3,11 +3,14 @@ package com.portpulse.common;
 import com.portpulse.pipeline.PipelineLaunchException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.catalina.connector.ClientAbortException;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -63,6 +66,14 @@ public class GlobalExceptionHandler {
     // 500: 예상 못 한 에러 → 로그에는 전체, 응답에는 일반 메시지만
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e, HttpServletRequest request) {
+        if (e instanceof ClientAbortException
+                || e instanceof AsyncRequestNotUsableException
+                || (e instanceof HttpMessageNotWritableException writeFailure
+                    && (writeFailure.contains(ClientAbortException.class)
+                        || writeFailure.contains(AsyncRequestNotUsableException.class)))) {
+            log.debug("응답 전송 종료 - path={}", request.getRequestURI());
+            return null;
+        }
         log.error("처리되지 않은 예외 - path={}", request.getRequestURI(), e);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", request);
     }

@@ -96,6 +96,29 @@ public class DashboardRepository {
             GROUP BY h.hour_ts
             ORDER BY h.hour_ts;
             """;
+
+
+    private static final String FIND_TOP_PORTS_SQL="""
+        SELECT
+            port_code,
+            MAX(port_name) AS port_name,
+            SUM(arrivals) AS total_arrivals,
+            SUM(departures) AS total_departures,
+            SUM(arrivals) + SUM(departures) AS total_movements
+        FROM mart.port_daily_kpi
+        WHERE kpi_date BETWEEN :startDate AND :endDate
+        AND is_complete_day = true
+        GROUP BY port_code
+        ORDER BY
+            CASE :rankingType
+                WHEN 'ARRIVALS' THEN SUM(arrivals)
+                WHEN 'DEPARTURES' THEN SUM(departures)
+                WHEN 'TOTAL' THEN SUM(arrivals) + SUM(departures)
+            END DESC,
+            port_code
+        LIMIT 100
+    """;
+
     public List<DailyKpiResponse> findDailyKpiByDate(LocalDate kpiDate){
         return jdbcClient.sql(FIND_DAILY_KPI_SQL)
                 .param("kpiDate",kpiDate)
@@ -129,6 +152,19 @@ public class DashboardRepository {
 
     }
 
+
+    public List<TopPortResponse> findTopPorts(
+        LocalDate startDate, 
+        LocalDate endDate,
+        PortRankingType rankingType
+    ){
+        return jdbcClient.sql(FIND_TOP_PORTS_SQL)
+        .param("startDate",startDate)
+        .param("endDate",endDate)
+        .param("rankingType",rankingType.name())
+        .query(TopPortResponse.class)
+        .list();
+    }
 
 
 

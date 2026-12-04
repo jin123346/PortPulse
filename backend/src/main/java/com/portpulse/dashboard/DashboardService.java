@@ -49,4 +49,32 @@ public class DashboardService {
         }
         return dashboardRepository.findLatestCompleteDate().orElseThrow(()-> new IllegalStateException("조회할 KPI 데이터가 없습니다."));
     }
+
+    public TopPortsResponse getTopPorts(
+        int days,
+        PortRankingType portRankingType
+    ){
+        if(days < 1 || days > 365 ){
+            throw new IllegalArgumentException(
+                "조회 기간은 1 ~ 365일이어야 합니다."
+            );
+        }
+
+        LocalDate endDate = resolveDate(null);
+        LocalDate starDate = endDate.minusDays( days-1);
+
+        List<TopPortResponse> ports = dashboardRepository.findTopPorts(starDate, endDate, portRankingType);
+
+        return new TopPortsResponse(
+            starDate,
+            endDate,
+            portRankingType,
+            ports
+        );
+    }
+
+
+
+
+    
 }
