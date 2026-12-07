@@ -4,6 +4,7 @@
 #   → SUCCESS / FAILED / CANCELLE
 
 from repositories.pipeline_repository import create_pipeline_run, update_pipeline_run_status,get_pipeline_run
+from db.postgres import pipeline_run_lock
 from services.ship_call_service import run_ship_call_pipeline
 from services.ship_call_control_service import run_ship_control_pipeline
 from services.transform_service import run_transform_service
@@ -30,6 +31,11 @@ def run_pipeline(
     port_code: str | None = None,
     run_id=None
 ):
+    with pipeline_run_lock():
+        return _run_pipeline(mode, start_date, end_date, date_type, num_of_rows, trigger, port_code, run_id)
+
+
+def _run_pipeline(mode, start_date, end_date, date_type, num_of_rows, trigger, port_code, run_id):
     mode = mode.upper()
     if mode not in PIPELINE_NAME_MAP:
         raise ValueError(f"지원하지 않는 mode입니다: {mode}")
@@ -53,6 +59,7 @@ def run_pipeline(
         # 기존 실행 조건 사용
         start_date = to_api_date(saved_start_date)
         end_date = to_api_date(saved_end_date)
+        update_pipeline_run_status(run_id=run_id, status="RUNNING")
         logger.info(
             "기존 pipeline Run 재개! run_id=%s, run_key=%s",
             run_id,

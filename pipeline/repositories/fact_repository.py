@@ -1,34 +1,14 @@
 import logging
-import os
-import time
-from pathlib import Path
 
 import psycopg2
 from config.setting import SQL_DIR
-from db.postgres import get_connection
+from repositories.transform_sql import execute_transform_sql
 
 logger = logging.getLogger(__name__)
 FACT_SHIP_CALL_SQL = "fact_ship_call_load.sql"
 FACT_CONTROL_EVENT_SQL = "fact_control_event_load.sql"
 VESSEL_KIND_SQL="check_vssl_kind_update.sql"
 # 선박 종류 데이터 새로 생긴거 있는지 없는지 체크 -> 있으면 insert, 없으면 pass
-
-def _run_sql_file(conn, filename: str) -> float:
-    """SQL 파일 하나 실행 후 걸린 시간(초)을 돌려줌. 실패하면 rollback 후 예외를 다시 올림."""
-    sql = (SQL_DIR / filename).read_text(encoding="utf-8")
-    logger.info("%s 실행", filename)
-    start = time.perf_counter()
-    try:
-        with conn.cursor() as cur:
-            cur.execute(sql)
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        logger.exception("%s 실행 중 오류 발생", filename)
-        raise
-    elapsed = round(time.perf_counter() - start, 1)
-    logger.info("%s 완료 (%.1f초)", filename, elapsed)
-    return elapsed
 
 def check_vssl_kind_update(conn) -> list[tuple]:
     logger.info("check_vssl_kind_update.sql 실행")
@@ -57,32 +37,12 @@ def check_vssl_kind_update(conn) -> list[tuple]:
     return rows
 
 
-# /* 확인 2: 관제 비대상 규칙 적용 시 미매칭 구분 */
-# fact_ship_call_load 실행
-def load_fact_ship_call():
-    conn =get_connection()
-    filename= FACT_SHIP_CALL_SQL
-    try:
-        changes = check_vssl_kind_update(conn)
-        elapsed = _run_sql_file(conn, filename)
-        return {"elapsed_sec" : elapsed,
-                "vessel_kind_changes":[list(r) for r in changes]}
+def load_fact_ship_call(conn):
+    changes = check_vssl_kind_update(conn)
+    elapsed = execute_transform_sql(conn, FACT_SHIP_CALL_SQL)
+    return {"elapsed_sec": elapsed, "vessel_kind_changes": [list(row) for row in changes]}
 
-    finally:
-        conn.close()
-        
-        
-def load_fact_control_event():
-    conn = get_connection()
-    filename= FACT_CONTROL_EVENT_SQL
-    
-    try:
-        elaspsed_sec  = _run_sql_file(conn,filename)
-        return {"filename":filename,
-                "elaspsed_sec": elaspsed_sec }
-    finally:
-        conn.close()
-    
-# fact_control_event_load  실행
-# mart_port_dail_kpi_load 실행
-# monitory으로 확인하기 
+
+def load_fact_control_event(conn):
+    elapsed = execute_transform_sql(conn, FACT_CONTROL_EVENT_SQL)
+    return {"filename": FACT_CONTROL_EVENT_SQL, "elaspsed_sec": elapsed}

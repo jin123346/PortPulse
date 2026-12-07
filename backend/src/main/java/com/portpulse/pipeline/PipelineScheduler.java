@@ -29,7 +29,7 @@ public class PipelineScheduler {
         PipelineRunRequest request = new PipelineRunRequest(Mode.ALL,yesterday, today,null, DateType.I,null,"AIRFLOW");// D-3 ~ D-1 다시 수집
 
         try {
-            launcher.launch(request);
+            launcher.launch(request, "SPRING_SCHEDULER");
             log.info("스케줄 실행 시작: {} ~ {}", yesterday, today);
         } catch (PipelineLaunchException e) {
             log.warn("스케줄 실행 건너뜀: {}", e.getMessage());   // 이미 실행 중이면 여기로

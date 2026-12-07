@@ -1,6 +1,9 @@
 name: port_pulse
 services:
   backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     image: portpulse-backend:1.0.0
     container_name: portpulse-backend
 
@@ -9,14 +12,23 @@ services:
 
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portpulse
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: portpulse
       DB_USER: ${DB_USER:?DB_USER is required}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       GEMINI_API_KEY: ${GEMINI_API_KEY:?GEMINI_API_KEY is required}
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      PORTPULSE_PIPELINE_PYTHON_PATH: /opt/venv/bin/python
+      PORTPULSE_PIPELINE_WORKINGDIR: /app/pipeline
 
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - ./pipeline:/app/pipeline
+    env_file:
+      - ./pipeline/.env
 
     restart: unless-stopped
   

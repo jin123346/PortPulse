@@ -1,4 +1,7 @@
 import logging
+from contextlib import closing
+
+from db.postgres import get_connection
 from repositories.mart_repository import load_mart_data
 from repositories.fact_repository import load_fact_ship_call, load_fact_control_event
 from repositories.monitoring_repository import get_monitoring_summary
@@ -24,17 +27,16 @@ def run_transform_service(
     ]
     result = {"source_type": "TRANSFORM", "status": "SUCCESS",
               "steps": {}, "failed_step": None, "monitoring": None, "error_message": None}
-    logger.info("Transform Service 종료 - run_id=%s, mode=%s", run_id, mode)
+    phase = "connection"
+    try:
+        with closing(get_connection()) as conn, conn:
+            for phase, load in steps:
+                result["steps"][phase] = load(conn)
+            phase = "commit"
+    except Exception as e:
+        logger.exception("Transform 트랜잭션 실패 - %s", phase)
+        result.update(status="FAILED", failed_step=phase, error_message=f"{type(e).__name__}:{e}")
 
-    for name, func in steps:
-        try:
-            result["steps"][name]=func()
-        except Exception as e:
-            logger.exception("Transform 단계 실패 - %s",name)
-            result.update(status="FAILED",
-                          failed_step=name,
-                          error_message=f"{type(e).__name__}:{e}")
-            break
     if result["status"] == "SUCCESS":
         try:
             result["monitoring"] = get_monitoring_summary()

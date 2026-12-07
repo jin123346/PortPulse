@@ -27,12 +27,12 @@ public class DashboardService {
 
     public PortDailyDetailResponse getPortDailyDetail(String portCode, LocalDate kpiDate){
         LocalDate targetDate = resolveDate(kpiDate);
-        DailyKpiResponse kpi = dashboardRepository.findDailyKpiByPortAndDate(portCode,kpiDate)
+        DailyKpiResponse kpi = dashboardRepository.findDailyKpiByPortAndDate(portCode,targetDate)
                 .orElseThrow(()-> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,"해당 항만의 KPI가 없습니다 : "+portCode+", "+targetDate
                 ));
-        List<ShipCallItem> arrivals = shipCallRepository.findArrivals(portCode,kpiDate);
-        List<ShipCallItem> departures = shipCallRepository.findDepartures(portCode,kpiDate);
+        List<ShipCallItem> arrivals = shipCallRepository.findArrivals(portCode,targetDate);
+        List<ShipCallItem> departures = shipCallRepository.findDepartures(portCode,targetDate);
 
         return new PortDailyDetailResponse(kpi,arrivals,departures);
     }

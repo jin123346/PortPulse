@@ -103,12 +103,13 @@ def update_pipeline_run_status(
                 SET
                     status = %s,
                     error_message = %s,
-                    finished_at = CURRENT_TIMESTAMP
+                    finished_at = CASE WHEN %s = 'RUNNING' THEN NULL ELSE CURRENT_TIMESTAMP END
                 WHERE run_id = %s
                 """,
                 (
                     status,
                     error_message,
+                    status,
                     run_id
                 )
             )

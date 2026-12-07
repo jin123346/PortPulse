@@ -22,7 +22,6 @@
 
 # Unrelated services
 airflow/
-pipeline/
 db-monitoring/
 frontend/
 
@@ -31,3 +30,13 @@ backup/
 **/*.dump
 **/*.log
 **/logs/
+
+
+# Pipeline
+pipeline/.venv/
+pipeline/.env
+pipeline/.env.*
+pipeline/logs/
+pipeline/reports/
+pipeline/**/__pycache__/
+pipeline/**/*.pyc

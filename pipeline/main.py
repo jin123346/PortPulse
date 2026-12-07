@@ -2,7 +2,7 @@ import argparse
 from config.log_setting import setup_logging
 import logging
 from services.pipeline_service import run_pipeline
-from utils.report_writer import save_pipeline_report
+from db.postgres import PipelineAlreadyRunning
 # 로직 순서 
 # collect_ship_call
 #         ↓
@@ -11,8 +11,6 @@ from utils.report_writer import save_pipeline_report
 # transform_fact
 #         ↓
 # build_mart
-
-setup_logging()
 
 logger = logging.getLogger(__name__)
 
@@ -131,12 +129,13 @@ Port Pulse - 항만 데이터 수집 파이프라인
     parser.add_argument(
         "--trigger-source",
         type=str,
-        choices=["MANUAL_CLI", "DASHBOARD", "AIRFLOW"],
+        choices=["MANUAL_CLI", "DASHBOARD", "AIRFLOW", "SPRING_SCHEDULER"],
         default="MANUAL_CLI",
         help="""
             MANUAL_CLI: 터미널에서 직접 실행
             DASHBOARD: Java API로 실행
             AIRFLOW: 스케줄 실행
+            SPRING_SCHEDULER: Spring Boot 스케줄 실행
             """
     )
 
@@ -144,7 +143,8 @@ Port Pulse - 항만 데이터 수집 파이프라인
     return parser.parse_args()
 
 
-def main():
+def main() -> int:
+    setup_logging()
     args = parse_args()
 
     try:
@@ -158,20 +158,19 @@ def main():
             run_id=args.run_id,
             trigger= args.trigger_source
         )
-        save_pipeline_report(report)
-
-        
-
         logger.info(
             "Pipeline 종료 - run_key=%s, status=%s",
             report["run_key"],
             report["status"]
         )
-        
-
+        return 0 if report["status"] == "SUCCESS" else 1
+    except PipelineAlreadyRunning as e:
+        logger.warning("%s", e)
+        return 1
     except KeyboardInterrupt:
         logger.warning("프로그램 실행이 사용자에 의해 중단되었습니다.")
+        return 130
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

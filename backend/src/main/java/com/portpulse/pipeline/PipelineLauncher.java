@@ -27,27 +27,31 @@ public class PipelineLauncher {
     private final AtomicBoolean launching = new AtomicBoolean(false);
 
     public void launch(PipelineRunRequest request){
+        launch(request, "DASHBOARD");
+    }
+
+    void launch(PipelineRunRequest request, String triggerSource){
         if(!launching.compareAndSet(false,true)){
             throw new IllegalStateException("파이프라인이 이미 실행 중입니다.");
         }
         try{
-            if(pipelineRunRepository.existsRunning()){
-                launching.set(false);
+            if(pipelineRunRepository.isExecutionLocked()){
                 throw new IllegalStateException("다른 파이프라인이 실행 중입니다.");
             }
-            startProcess(buildCommand(request));
+            startProcess(buildCommand(request, triggerSource));
         }catch (RuntimeException e){
             launching.set(false);
             throw e;
         }
     }
 
-    private List<String> buildCommand(PipelineRunRequest request){
+    private List<String> buildCommand(PipelineRunRequest request, String triggerSource){
         String python = Path.of(properties.pythonPath()).toAbsolutePath().toString();
 
         List<String> command = new ArrayList<>(List.of(
                 python,"main.py",
-                "--mode",request.mode().name()
+                "--mode",request.mode().name(),
+                "--trigger-source", triggerSource
         ));
 
         if(request.runId() != null){

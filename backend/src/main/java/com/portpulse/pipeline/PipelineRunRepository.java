@@ -35,13 +35,9 @@ public class PipelineRunRepository {
                 limit :limit
             """;
 
-    private static final String EXISTS_RUNNING_SQL= """
-                select exists(
-                    select 1
-                    from audit.pipeline_run
-                    where status='RUNNING'
-                    and started_at > CURRENT_TIMESTAMP - INTERVAL '6 hours'
-                )
+    // Same key as pipeline_run_lock in pipeline/db/postgres.py.
+    private static final String PIPELINE_LOCKED_SQL = """
+                select not pg_try_advisory_xact_lock(1347375700, 1)
             """;
 
 
@@ -52,8 +48,8 @@ public class PipelineRunRepository {
                 .list();
     }
 
-    public boolean existsRunning(){
-        return jdbcClient.sql(EXISTS_RUNNING_SQL)
+    public boolean isExecutionLocked(){
+        return jdbcClient.sql(PIPELINE_LOCKED_SQL)
                 .query(Boolean.class)
                 .single();
     }

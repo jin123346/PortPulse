@@ -1,3 +1,5 @@
+from contextlib import closing, contextmanager
+
 import psycopg2
 
 from config.setting import DB_CONFIG
@@ -8,6 +10,24 @@ def get_connection():
     PostgreSQL DB Connection 생성
     """
     return psycopg2.connect(**DB_CONFIG)
+
+
+class PipelineAlreadyRunning(RuntimeError):
+    pass
+
+
+@contextmanager
+def pipeline_run_lock():
+    # Reserve one database-wide key for every Port Pulse collection mode.
+    with closing(get_connection()) as conn:
+        conn.autocommit = True
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s, %s)", (1347375700, 1))
+            acquired, = cursor.fetchone()
+        if not acquired:
+            raise PipelineAlreadyRunning("다른 파이프라인이 실행 중입니다.")
+        # Closing the dedicated session releases its advisory lock on every exit.
+        yield
 
 
 def test_connection():

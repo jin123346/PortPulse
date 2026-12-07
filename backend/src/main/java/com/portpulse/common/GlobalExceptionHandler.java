@@ -1,6 +1,5 @@
 package com.portpulse.common;
 
-import com.portpulse.pipeline.PipelineLaunchException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.catalina.connector.ClientAbortException;
@@ -77,14 +76,6 @@ public class GlobalExceptionHandler {
         log.error("처리되지 않은 예외 - path={}", request.getRequestURI(), e);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", request);
     }
-    // 500: 파이프라인 프로세스를 띄우지 못함 (서버 설정 문제)
-    @ExceptionHandler(PipelineLaunchException.class)
-    public ResponseEntity<ErrorResponse> handlePipelineLaunch(PipelineLaunchException e, HttpServletRequest request) {
-        log.error("파이프라인 실행 실패", e);
-        return build(HttpStatus.INTERNAL_SERVER_ERROR,
-                "파이프라인을 실행할 수 없습니다. 서버의 Python 설정을 확인하세요.", request);
-    }
-
     private ResponseEntity<ErrorResponse> build(HttpStatusCode status, String message, HttpServletRequest request) {
         return ResponseEntity.status(status)
                 .body(ErrorResponse.of(status, message, request.getRequestURI()));
